@@ -1,0 +1,296 @@
+%% -*- coding: utf-8 -*-
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[english,russian]{babel}
+\usepackage{indentfirst}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{geometry}
+\usepackage{float}
+\usepackage{graphicx}  % Добавлен для вставки изображений
+
+% Поля по ГОСТ
+\geometry{left=30mm, right=15mm, top=20mm, bottom=20mm}
+
+\begin{document}
+
+% ===== ТИТУЛЬНЫЙ ЛИСТ =====
+\begin{titlepage}
+    \begin{center}
+        \large
+        МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ РОССИЙСКОЙ ФЕДЕРАЦИИ
+        
+        Федеральное государственное бюджетное образовательное учреждение высшего образования
+        
+        \textbf{АДЫГЕЙСКИЙ ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ}
+        \vspace{0.25cm}
+        
+        НОК "Институт точных наук и цифровых технологий"
+        
+        Кафедра автоматизированных систем обработки информации и управления
+        \vfill
+
+        \vfill
+        
+        \textsc{Отчет по практике}\\[5mm]
+        
+        {\LARGE Программная реализация численных методов \textit{Вариант 39}}
+        \bigskip
+        
+        1 курс, группа 1ИВТ2
+    \end{center}
+    \vfill
+    
+    \newlength{\ML}
+    \settowidth{\ML}{«\underline{\hspace{0.7cm}}» \underline{\hspace{2cm}}}
+    \hfill\begin{minipage}{0.5\textwidth}
+        Выполнил:\\
+        \underline{\hspace{\ML}} Д.\,А.~Кукло\\
+        «\underline{\hspace{0.7cm}}» \underline{\hspace{2cm}} 2026 г.
+    \end{minipage}%
+    \bigskip
+    
+    \hfill\begin{minipage}{0.5\textwidth}
+        Руководитель:\\
+        \underline{\hspace{\ML}} С.\,В.~Теплоухов\\
+        «\underline{\hspace{0.7cm}}» \underline{\hspace{2cm}} 2026 г.
+    \end{minipage}%
+    \vfill
+    
+    \begin{center}
+        Майкоп, 2026 г.
+    \end{center}
+\end{titlepage}
+
+% ===== ОГЛАВЛЕНИЕ =====
+\tableofcontents
+\newpage
+
+% ===== 1. ВВЕДЕНИЕ =====
+\section{Введение}
+
+Цель практики — освоение численных методов решения нелинейных уравнений и систем линейных уравнений, реализация их в виде программ на произвольном языке программирования (Python).
+
+В отчете представлены две задачи:
+\begin{enumerate}
+    \item Решение уравнения $10\cos x - 0.1x^2 = 0$ методами бисекции и секущих.
+    \item Решение системы линейных уравнений $AX = B$ методом Гаусса.
+\end{enumerate}
+
+\newpage
+
+% ===== 2. ЗАДАНИЕ 1 =====
+\section{Решение нелинейного уравнения}
+
+\subsection{Постановка задачи}
+Решить уравнение $10\cos x - 0.1x^2 = 0$ с точностью до 0.01 методами бисекции и секущих.
+
+\subsection{Ход решения}
+
+Локализация корней:
+
+Так как $\cos x \leq 1$, то $10\cos x \leq 10$. Слагаемое $-0.1x^2$ всегда неположительно. При $0.1x^2 > 10$, то есть при $|x| > \sqrt{100} = 10$, справедливо:
+\[
+10\cos x - 0.1x^2 \leq 10 - 0.1x^2 < 0.
+\]
+Следовательно, при $|x| > 10$ функция не может обращаться в ноль. Кроме того, функция $f(x) = 10\cos x - 0.1x^2$ является чётной, так как $f(-x) = f(x)$. Таким образом, все корни находятся на отрезке $[-10, 10]$ и расположены симметрично относительно нуля.
+
+Далее применяются численные методы.
+
+\textbf{Метод бисекции:}
+\begin{enumerate}
+    \item Находим интервалы, где $f(a) \cdot f(b) < 0$.
+    \item Делим отрезок пополам: $c = (a+b)/2$.
+    \item Если $f(a) \cdot f(c) \leq 0$, корень на $[a,c]$, иначе на $[c,b]$.
+    \item Повторяем, пока $b-a < 0.02$.
+\end{enumerate}
+
+\textbf{Метод секущих:}
+\begin{enumerate}
+    \item Задаём $x_0, x_1$ — концы интервала.
+    \item Вычисляем $x_2 = x_1 - \dfrac{f(x_1)(x_1-x_0)}{f(x_1)-f(x_0)}$.
+    \item Повторяем, пока $|x_2-x_1| < 0.01$.
+\end{enumerate}
+
+\subsection{Блок-схема}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{block1.png}
+    \caption{Блок-схема программы решения нелинейного уравнения}
+\end{figure}
+
+\subsection{Программа}
+
+\begin{verbatim}
+from math import cos
+
+def f(x):
+    return 10 * cos(x) - 0.1 * x ** 2
+
+def interval_search(a, b, step=1):
+    res = []
+    for i in range(a, b, step):
+        if f(i) * f(i + step) < 0:
+            res.append([i, i + step])
+    return res
+
+def bisection(a, b, acc=0.01):
+    x = (a + b) / 2
+    if b - a < 2 * acc:
+        return x
+    if f(a) * f(x) <= 0:
+        return bisection(a, x, acc)
+    return bisection(x, b, acc)
+
+def secant(x0, x1, acc=0.01):
+    x2 = x1 - (x1 - x0) / (f(x1) - f(x0)) * f(x1)
+    if abs(x2 - x1) < acc:
+        return x2
+    return secant(x1, x2, acc)
+
+res_b = []
+res_s = []
+for interval in interval_search(-10, 10):
+    res_b.append(round(bisection(interval[0], interval[1]), 4))
+    res_s.append(round(secant(interval[0], interval[1]), 4))
+
+print("Бисекция:", res_b)
+print("Секущие:", res_s)
+\end{verbatim}
+
+\subsection{Результаты и интерпретация}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{res1.png}
+    \caption{Результат работы программы для нелинейного уравнения}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Корни уравнения}
+    \begin{tabular}{|c|c|c|}
+        \hline
+        № & Бисекция & Секущие \\
+        \hline
+        1 & -7.2891 & -7.2931 \\
+        2 & -4.9609 & -4.9611 \\
+        3 & -1.5391 & -1.5475 \\
+        4 & 1.5391  & 1.5471  \\
+        5 & 4.9609  & 4.9611  \\
+        6 & 7.2891  & 7.2932  \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Найдены 6 корней. Оба метода дали близкие результаты с заданной точностью.
+
+\newpage
+
+% ===== 3. ЗАДАНИЕ 2 =====
+\section{Решение системы линейных уравнений}
+
+\subsection{Постановка задачи}
+Решить систему $AX = B$ методом Гаусса с точностью до 0.01.
+
+\[
+A = \begin{pmatrix}
+    -9.11 & 1.02 & -0.73 \\
+    7.61 & 6.25 & -2.32 \\
+    -4.64 & 1.13 & -8.88
+\end{pmatrix}, \quad
+B = \begin{pmatrix}
+    -1.25 \\
+    2.33 \\
+    -3.75
+\end{pmatrix}
+\]
+
+\subsection{Ход решения}
+
+Метод Гаусса:
+
+\textbf{Прямой ход:} приводим матрицу к треугольному виду, вычитая из строк нижестоящие, умноженные на коэффициент $a_{ik}/a_{kk}$.
+
+\textbf{Обратный ход:} находим $x_i$ снизу вверх по формуле
+\[
+x_i = \frac{b_i - \sum_{j=i+1}^{n} a_{ij}x_j}{a_{ii}}.
+\]
+
+\subsection{Блок-схема}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{block2.png}
+    \caption{Блок-схема программы решения СЛУ методом Гаусса}
+\end{figure}
+
+\subsection{Программа}
+
+\begin{verbatim}
+A = [
+    [-9.11, 1.02, -0.73],
+    [7.61, 6.25, -2.32],
+    [-4.64, 1.13, -8.88]
+]
+B = [-1.25, 2.33, -3.75]
+
+AB = [A[i] + [B[i]] for i in range(len(A))]
+
+for k in range(len(AB)):
+    for i in range(k + 1, len(AB)):
+        factor = AB[i][k] / AB[k][k]
+        AB[i] = [AB[i][j] - factor * AB[k][j] for j in range(len(AB[i]))]
+
+X = [0.0] * len(AB)
+for i in range(len(AB) - 1, -1, -1):
+    s = sum(AB[i][j] * X[j] for j in range(i + 1, len(AB)))
+    X[i] = (AB[i][-1] - s) / AB[i][i]
+
+print("Решение:", [round(x, 4) for x in X])
+\end{verbatim}
+
+\subsection{Результаты и интерпретация}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{res2.png}
+    \caption{Результат работы программы для СЛАУ}
+\end{figure}
+
+\[
+X = \begin{pmatrix}
+    0.1442 \\
+    0.3421 \\
+    0.3905
+\end{pmatrix}
+\]
+
+Получены значения неизвестных с точностью 0.01.
+
+\newpage
+
+% ===== 4. ВЫВОДЫ =====
+\section{Выводы}
+
+В ходе практики:
+\begin{itemize}
+    \item решено нелинейное уравнение $10\cos x - 0.1x^2 = 0$ методами бисекции и секущих, найдены 6 корней;
+    \item решена СЛАУ методом Гаусса, получены $x_1 = 0.1442$, $x_2 = 0.3421$, $x_3 = 0.3905$;
+    \item закреплены навыки численных методов и программирования на Python.
+\end{itemize}
+
+Все задачи выполнены.
+
+\newpage
+
+% ===== СПИСОК ЛИТЕРАТУРЫ =====
+\addcontentsline{toc}{section}{Список литературы}
+\begin{thebibliography}{99}
+    \bibitem{amosov} Амосов А.А., Дубинский Ю.А., Копченова Н.В. Вычислительные методы для инженеров. — М.: Высш. шк., 1994.
+    \bibitem{bahvalov} Бахвалов Н.С., Жидков Н.П., Кобельков Г.М. Численные методы. — М.: Наука, 1987.
+    \bibitem{demidovich} Демидович Б.П., Марон И.А., Шувалова Э.З. Основы вычислительной математики. — М.: Наука, 1966.
+\end{thebibliography}
+
+\end{document}
